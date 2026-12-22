@@ -95,3 +95,12 @@ Separate protected Admin Console at `/admin/login` → `/admin/dashboard`:
 6. **Faculty Cabin Monitoring** (`/admin/cabin-monitoring`) — Real-time SSE monitor with audited administrative status override.
 7. **Visitor Management** (`/admin/visitors`) — Review visitor registrations, approve/reject requests, verify passes, and track check-in/out.
 8. **System Settings** (`/admin/settings`) — Auto Not Available on Faculty Logout toggle, institution name, and active academic year.
+
+## Live Website & QR Codes
+
+- **Live Website:** https://campus-navigation-b1797.web.app
+- **GitHub Repository:** https://github.com/BHOGI-SNEHITHA/SMART-CAMPUS-NAVIGATION-SYSTEM
+
+| Live Website QR | GitHub Repository QR |
+| :---: | :---: |
+| ![Live Website QR](public/images/website-qr.png) | ![GitHub Repository QR](public/images/github-qr.png) |
