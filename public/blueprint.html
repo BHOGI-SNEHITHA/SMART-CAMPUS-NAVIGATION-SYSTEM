@@ -1,0 +1,818 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <link rel="icon" type="image/jpeg" href="/images/aitam-logo.jpg" />
+    <title>AITAM Campus Blueprint Navigation — All Campus Places</title>
+    <link
+      rel="stylesheet"
+      href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+      crossorigin=""
+    />
+    <style>
+      :root {
+        --navy: #0b2e59;
+        --blue: #1554a1;
+        --blue-light: #e8f1fc;
+        --teal: #0f766e;
+        --red: #b91c1c;
+        --border: #d8e2ef;
+      }
+      * { box-sizing: border-box; }
+      body {
+        margin: 0;
+        font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+        display: flex;
+        flex-direction: column;
+        height: 100vh;
+        background: #f5f8fc;
+        color: #0f2137;
+      }
+      header {
+        background: var(--navy);
+        color: #fff;
+        padding: 0.65rem 1.1rem;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 0.75rem;
+        flex-wrap: wrap;
+        z-index: 600;
+      }
+      header h1 {
+        margin: 0;
+        font-size: 0.98rem;
+        font-weight: 800;
+      }
+      header p {
+        margin: 0.1rem 0 0;
+        font-size: 0.74rem;
+        color: #bfdbfe;
+      }
+      .bar {
+        display: flex;
+        align-items: center;
+        gap: 0.4rem;
+      }
+      .hdr-btn {
+        border: 1px solid rgba(255, 255, 255, 0.32);
+        background: rgba(255, 255, 255, 0.14);
+        color: #fff;
+        border-radius: 6px;
+        padding: 0.36rem 0.7rem;
+        font-size: 0.78rem;
+        font-weight: 600;
+        cursor: pointer;
+      }
+      .hdr-btn:hover { background: rgba(255, 255, 255, 0.28); }
+
+      .map-wrap {
+        position: relative;
+        flex: 1;
+        width: 100%;
+        min-height: 0;
+      }
+      #map {
+        width: 100%;
+        height: 100%;
+        background: #e4efe4;
+      }
+
+      /* Floating Search Bar */
+      .search-box {
+        position: absolute;
+        top: 14px;
+        left: 14px;
+        right: 14px;
+        max-width: 420px;
+        z-index: 500;
+      }
+      .search-input-wrap {
+        position: relative;
+        display: flex;
+        align-items: center;
+      }
+      .search-input {
+        width: 100%;
+        padding: 0.72rem 2.4rem 0.72rem 0.95rem;
+        border: 1.5px solid var(--border);
+        border-radius: 10px;
+        background: rgba(255, 255, 255, 0.98);
+        font-size: 0.88rem;
+        font-weight: 500;
+        color: #0f2137;
+        box-shadow: 0 6px 20px rgba(6, 27, 54, 0.16);
+        outline: none;
+      }
+      .search-input:focus {
+        border-color: var(--blue);
+        box-shadow: 0 0 0 3px rgba(21, 84, 161, 0.18), 0 6px 20px rgba(6, 27, 54, 0.16);
+      }
+      .search-clear {
+        position: absolute;
+        right: 8px;
+        border: none;
+        background: transparent;
+        color: #5b708b;
+        font-size: 16px;
+        cursor: pointer;
+        padding: 4px 6px;
+        display: none;
+      }
+      .dropdown {
+        margin-top: 6px;
+        background: #fff;
+        border: 1px solid var(--border);
+        border-radius: 10px;
+        box-shadow: 0 12px 28px rgba(6, 27, 54, 0.16);
+        overflow: hidden;
+        display: none;
+        max-height: 360px;
+        overflow-y: auto;
+      }
+      .dropdown.open { display: block; }
+      .dropdown-title {
+        padding: 0.36rem 0.8rem;
+        font-size: 0.7rem;
+        font-weight: 800;
+        text-transform: uppercase;
+        letter-spacing: 0.04em;
+        color: #0b2e59;
+        background: #eef3f9;
+        border-bottom: 1px solid var(--border);
+      }
+      .dropdown-item {
+        width: 100%;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 0.6rem;
+        padding: 0.6rem 0.85rem;
+        border: none;
+        border-bottom: 1px solid var(--border);
+        background: #fff;
+        text-align: left;
+        cursor: pointer;
+      }
+      .dropdown-item:last-child { border-bottom: none; }
+      .dropdown-item:hover { background: var(--blue-light); }
+      .item-main {
+        font-size: 0.85rem;
+        font-weight: 700;
+        color: var(--navy);
+      }
+      .item-sub {
+        font-size: 0.73rem;
+        color: #5b708b;
+        margin-top: 1px;
+      }
+      .item-badge {
+        font-size: 0.67rem;
+        font-weight: 700;
+        background: var(--blue-light);
+        color: var(--blue);
+        padding: 2px 7px;
+        border-radius: 999px;
+        white-space: nowrap;
+      }
+
+      /* Route Summary Bar */
+      .route-card {
+        position: absolute;
+        bottom: 34px;
+        left: 14px;
+        right: 14px;
+        max-width: 470px;
+        z-index: 500;
+        background: rgba(255, 255, 255, 0.98);
+        border: 1.5px solid #93c5fd;
+        border-radius: 12px;
+        padding: 0.75rem 0.95rem;
+        box-shadow: 0 10px 26px rgba(6, 27, 54, 0.18);
+        display: none;
+      }
+      .route-card.show { display: block; }
+      .route-head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 0.5rem;
+      }
+      .route-title {
+        font-size: 0.9rem;
+        font-weight: 800;
+        color: var(--navy);
+      }
+      .route-meta {
+        font-size: 0.79rem;
+        color: #334a66;
+        margin-top: 3px;
+        font-weight: 600;
+      }
+      .route-clear-btn {
+        border: 1px solid #c2d1e4;
+        background: #fff;
+        color: var(--navy);
+        border-radius: 6px;
+        padding: 0.3rem 0.6rem;
+        font-size: 0.74rem;
+        font-weight: 700;
+        cursor: pointer;
+      }
+      .route-clear-btn:hover { background: #fef2f2; color: var(--red); border-color: #fecaca; }
+
+      /* Markers */
+      .bp-pin {
+        width: 26px;
+        height: 26px;
+        border-radius: 50%;
+        border: 2.5px solid #fff;
+        color: #fff;
+        font-size: 10px;
+        font-weight: 800;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        box-shadow: 0 3px 10px rgba(6, 27, 54, 0.34);
+      }
+      .bp-pin.start {
+        width: 34px;
+        height: 34px;
+        background: var(--teal) !important;
+      }
+      .bp-pin.dest {
+        width: 34px;
+        height: 34px;
+        background: var(--red) !important;
+      }
+      .bp-label {
+        background: rgba(255, 255, 255, 0.96);
+        border: 1px solid #cbd8e8;
+        color: #0f2137;
+        font-size: 10px;
+        font-weight: 700;
+        border-radius: 5px;
+        padding: 1px 5px;
+        box-shadow: 0 2px 6px rgba(6, 27, 54, 0.14);
+      }
+      .bp-label.start { background: var(--teal); border-color: var(--teal); color: #fff; }
+      .bp-label.dest { background: var(--red); border-color: var(--red); color: #fff; }
+      .bp-label::before { display: none; }
+      .dist-pill {
+        display: inline-block;
+        background: var(--navy);
+        color: #fff;
+        border: 1.5px solid #fff;
+        border-radius: 999px;
+        font-size: 9.5px;
+        font-weight: 800;
+        padding: 1px 6px;
+        white-space: nowrap;
+        box-shadow: 0 2px 8px rgba(6, 27, 54, 0.28);
+      }
+      .popup-title { margin: 0 0 3px; font-size: 14px; color: var(--navy); }
+      .popup-meta { font-size: 12px; color: #334a66; margin: 2px 0; }
+      .popup-actions { display: flex; gap: 0.35rem; margin-top: 7px; }
+      .popup-btn {
+        flex: 1;
+        padding: 0.4rem 0.6rem;
+        border: none;
+        border-radius: 6px;
+        background: var(--blue);
+        color: #fff;
+        font-size: 11.5px;
+        font-weight: 700;
+        cursor: pointer;
+      }
+      .popup-btn.secondary {
+        background: #e8f1fc;
+        color: var(--navy);
+      }
+      .popup-btn:hover { opacity: 0.9; }
+
+      /* Legend Bar */
+      .legend-bar {
+        background: #fff;
+        border-top: 1px solid var(--border);
+        padding: 0.4rem 1rem;
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.5rem 1rem;
+        font-size: 0.74rem;
+        color: #334a66;
+        font-weight: 600;
+      }
+      .leg-item { display: inline-flex; align-items: center; gap: 0.32rem; }
+      .leg-dot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
+    </style>
+  </head>
+  <body>
+    <header>
+      <div>
+        <h1>AITAM Campus Blueprint Navigation</h1>
+        <p id="hdr-sub">Main Gate, Block → Block &amp; All Campus Places • Leaflet.js Blueprint</p>
+      </div>
+      <div class="bar">
+        <button type="button" class="hdr-btn" id="btn-zoom-in">+ Zoom In</button>
+        <button type="button" class="hdr-btn" id="btn-zoom-out">− Zoom Out</button>
+        <button type="button" class="hdr-btn" id="btn-reset">Reset View</button>
+      </div>
+    </header>
+
+    <div class="map-wrap">
+      <!-- Floating Search Bar: Main Gate → Blocks, Block → Block, & All Other Campus Places -->
+      <div class="search-box">
+        <div class="search-input-wrap">
+          <input
+            type="text"
+            id="search-input"
+            class="search-input"
+            placeholder="Search any route: Block, Library, Canteen, Lab, Exam..."
+            autocomplete="off"
+          />
+          <button type="button" id="search-clear" class="search-clear" aria-label="Clear search">×</button>
+        </div>
+        <div id="search-dropdown" class="dropdown">
+          <div id="dropdown-list"></div>
+        </div>
+      </div>
+
+      <div id="map" role="region" aria-label="AITAM campus blueprint"></div>
+
+      <div id="route-card" class="route-card">
+        <div class="route-head">
+          <div class="route-title" id="route-title"></div>
+          <button type="button" class="route-clear-btn" id="btn-clear-route">Clear</button>
+        </div>
+        <div class="route-meta" id="route-meta"></div>
+      </div>
+    </div>
+
+    <div class="legend-bar">
+      <span class="leg-item"><span class="leg-dot" style="background:#0f766e"></span>Start</span>
+      <span class="leg-item"><span class="leg-dot" style="background:#b91c1c"></span>Destination</span>
+      <span class="leg-item"><span class="leg-dot" style="background:#0b2e59"></span>Main Gate</span>
+      <span class="leg-item"><span class="leg-dot" style="background:#1554a1"></span>Academic Blocks</span>
+      <span class="leg-item"><span class="leg-dot" style="background:#0f766e"></span>Library</span>
+      <span class="leg-item"><span class="leg-dot" style="background:#b45309"></span>Canteen</span>
+      <span class="leg-item"><span class="leg-dot" style="background:#4338ca"></span>Admin / Exam</span>
+      <span class="leg-item"><span class="leg-dot" style="background:#0369a1"></span>Labs</span>
+      <span class="leg-item"><span class="leg-dot" style="background:#475569"></span>Parking</span>
+      <span class="leg-item"><span class="leg-dot" style="background:#1d64bd"></span>Other Facilities</span>
+    </div>
+
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+    <script>
+      const BP_W = 1000;
+      const BP_H = 640;
+      const BOUNDS = [[0, 0], [BP_H, BP_W]];
+      const MAIN_GATE_CODE = 'AITAM-MG-01';
+
+      const CATEGORY_COLORS = {
+        gate: '#0B2E59',
+        academic: '#1554A1',
+        library: '#0F766E',
+        canteen: '#B45309',
+        admin: '#4338CA',
+        lab: '#0369A1',
+        parking: '#475569',
+        facility: '#1D64BD',
+      };
+
+      const CATEGORY_LABELS = {
+        gate: 'Main Gate',
+        academic: 'Academic Block',
+        library: 'Library',
+        canteen: 'Canteen',
+        admin: 'Admin / Exam',
+        lab: 'Laboratory',
+        parking: 'Parking Area',
+        facility: 'Campus Facility',
+      };
+
+      const map = L.map('map', {
+        crs: L.CRS.Simple,
+        minZoom: -1.5,
+        maxZoom: 2.5,
+        zoomSnap: 0.25,
+        zoomControl: false,
+        maxBounds: [[-120, -160], [BP_H + 120, BP_W + 160]],
+        maxBoundsViscosity: 0.85,
+      });
+
+      L.imageOverlay('/images/aitam-blueprint.svg', BOUNDS).addTo(map);
+      map.fitBounds(BOUNDS, { padding: [20, 20] });
+
+      const markersLayer = L.layerGroup().addTo(map);
+      const routeLayer = L.layerGroup().addTo(map);
+
+      let allLocations = [];
+      let mainGate = null;
+      let blocks = [];
+      let otherPlaces = [];
+      let selectedStartCode = MAIN_GATE_CODE;
+      let selectedDestCode = '';
+
+      const elSearch = document.getElementById('search-input');
+      const elClearSearch = document.getElementById('search-clear');
+      const elDropdown = document.getElementById('search-dropdown');
+      const elList = document.getElementById('dropdown-list');
+      const elRouteCard = document.getElementById('route-card');
+      const elRouteTitle = document.getElementById('route-title');
+      const elRouteMeta = document.getElementById('route-meta');
+
+      const toLatLng = (x, y) => [BP_H - Number(y), Number(x)];
+
+      function renderMarkers() {
+        markersLayer.clearLayers();
+        if (allLocations.length === 0) return;
+
+        // Render ALL campus locations — nothing skipped!
+        allLocations.forEach((loc) => {
+          const isStart = loc.code === selectedStartCode;
+          const isDest = selectedDestCode && loc.code === selectedDestCode;
+          const baseColor = CATEGORY_COLORS[loc.category] || '#1554A1';
+          const pinClass = isStart ? 'bp-pin start' : isDest ? 'bp-pin dest' : 'bp-pin';
+          const lblClass = isStart ? 'bp-label start' : isDest ? 'bp-label dest' : 'bp-label';
+          const text = isStart
+            ? 'S'
+            : isDest
+              ? 'D'
+              : loc.code === MAIN_GATE_CODE
+                ? 'MG'
+                : loc.category === 'academic'
+                  ? loc.shortName.replace('Block ', '').trim().slice(0, 2)
+                  : loc.shortName.charAt(0).toUpperCase();
+
+          const popupDiv = document.createElement('div');
+          popupDiv.innerHTML =
+            '<h3 class="popup-title">' + loc.name + '</h3>' +
+            '<div class="popup-meta"><strong>Type:</strong> ' + (CATEGORY_LABELS[loc.category] || 'Facility') + ' • <strong>ID:</strong> ' + loc.code + '</div>' +
+            (loc.building ? '<div class="popup-meta"><strong>Building:</strong> ' + loc.building + '</div>' : '') +
+            (loc.floor ? '<div class="popup-meta"><strong>Floor:</strong> ' + loc.floor + '</div>' : '') +
+            (loc.description ? '<p class="popup-meta">' + loc.description + '</p>' : '');
+
+          if (!isStart) {
+            const actions = document.createElement('div');
+            actions.className = 'popup-actions';
+
+            const startBtn = document.createElement('button');
+            startBtn.type = 'button';
+            startBtn.className = 'popup-btn secondary';
+            startBtn.textContent = 'Start Here';
+            startBtn.addEventListener('click', () => {
+              selectedStartCode = loc.code;
+              if (selectedDestCode === loc.code) selectedDestCode = '';
+              renderMarkers();
+              map.closePopup();
+            });
+
+            const routeBtn = document.createElement('button');
+            routeBtn.type = 'button';
+            routeBtn.className = 'popup-btn';
+            routeBtn.textContent = 'Route Here';
+            routeBtn.addEventListener('click', () => selectRoute(selectedStartCode, loc.code));
+
+            actions.appendChild(startBtn);
+            actions.appendChild(routeBtn);
+            popupDiv.appendChild(actions);
+          }
+
+          L.marker(toLatLng(loc.mapX, loc.mapY), {
+            zIndexOffset: isStart || isDest ? 700 : loc.category === 'academic' ? 300 : 150,
+            icon: L.divIcon({
+              className: '',
+              html: '<div class="' + pinClass + '" style="background:' + baseColor + ';">' + text + '</div>',
+              iconSize: [isStart || isDest ? 34 : 26, isStart || isDest ? 34 : 26],
+              iconAnchor: [isStart || isDest ? 17 : 13, isStart || isDest ? 17 : 13],
+              popupAnchor: [0, -15],
+            }),
+          })
+            .bindTooltip(isStart ? 'START • ' + loc.shortName : isDest ? 'DEST • ' + loc.shortName : loc.shortName, {
+              permanent: true,
+              direction: 'bottom',
+              offset: [0, isStart || isDest ? 18 : 14],
+              className: lblClass,
+            })
+            .bindPopup(popupDiv)
+            .addTo(markersLayer);
+        });
+      }
+
+      function appendGroup(title, items) {
+        if (items.length === 0) return;
+        const hdr = document.createElement('div');
+        hdr.className = 'dropdown-title';
+        hdr.textContent = title + ' (' + items.length + ')';
+        elList.appendChild(hdr);
+
+        items.forEach((item) => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'dropdown-item';
+          const shortLabel = item.from.shortName + ' → ' + item.to.shortName;
+          btn.innerHTML =
+            '<div>' +
+              '<div class="item-main">' + shortLabel + '</div>' +
+              '<div class="item-sub">' + item.to.name + '</div>' +
+            '</div>' +
+            '<span class="item-badge">' + (CATEGORY_LABELS[item.to.category] || 'Route') + '</span>';
+          btn.addEventListener('click', () => {
+            elSearch.value = shortLabel;
+            elClearSearch.style.display = 'block';
+            elDropdown.classList.remove('open');
+            selectRoute(item.from.code, item.to.code);
+          });
+          elList.appendChild(btn);
+        });
+      }
+
+      function renderDropdown(query) {
+        const q = (query || '').trim().toLowerCase().replace(/→/g, 'to');
+        const tokens = q ? q.split(/\s+/).filter(Boolean) : [];
+        const matchesItem = (from, to) => {
+          if (tokens.length === 0) return true;
+          const hay = `${from.shortName} to ${to.shortName} ${from.name} ${to.name} ${from.code} ${to.code} ${to.category} ${to.building}`.toLowerCase();
+          return tokens.every((t) => hay.includes(t));
+        };
+
+        const mainGateBlocks = mainGate
+          ? blocks.filter((b) => matchesItem(mainGate, b)).map((b) => ({ from: mainGate, to: b }))
+          : [];
+
+        const blockToBlock = [];
+        for (let i = 0; i < blocks.length; i++) {
+          for (let j = 0; j < blocks.length; j++) {
+            if (i === j) continue;
+            if (tokens.length === 0 && blocks[i].shortName > blocks[j].shortName) continue;
+            if (matchesItem(blocks[i], blocks[j])) {
+              blockToBlock.push({ from: blocks[i], to: blocks[j] });
+            }
+          }
+        }
+
+        const mainGateOthers = mainGate
+          ? otherPlaces.filter((p) => matchesItem(mainGate, p)).map((p) => ({ from: mainGate, to: p }))
+          : [];
+
+        // When user types a custom "X to Y" query, also match any pair across all 19 locations
+        const anyPairs = [];
+        if (tokens.length > 0 && q.includes('to')) {
+          for (let i = 0; i < allLocations.length; i++) {
+            for (let j = 0; j < allLocations.length; j++) {
+              if (i === j) continue;
+              const a = allLocations[i];
+              const b = allLocations[j];
+              const alreadyListed =
+                (a.code === MAIN_GATE_CODE && (b.category === 'academic' || otherPlaces.some((p) => p.code === b.code))) ||
+                (a.category === 'academic' && b.category === 'academic');
+              if (alreadyListed) continue;
+              if (matchesItem(a, b)) anyPairs.push({ from: a, to: b });
+            }
+          }
+        }
+
+        elList.innerHTML = '';
+        const total = mainGateBlocks.length + blockToBlock.length + mainGateOthers.length + anyPairs.length;
+        if (total === 0) {
+          elList.innerHTML =
+            '<div style="padding:0.75rem;text-align:center;font-size:0.82rem;color:#64748b;">No matching place or route found.</div>';
+          return;
+        }
+
+        appendGroup('Main Gate → Academic Blocks', mainGateBlocks);
+        appendGroup('Block → Block Routes', blockToBlock);
+        appendGroup('Main Gate → Other Campus Places', mainGateOthers);
+        if (anyPairs.length > 0) appendGroup('Other Location Routes', anyPairs.slice(0, 15));
+      }
+
+      let allEdges = [];
+
+      function decodeFsVal(v) {
+        if (!v) return null;
+        if ('stringValue' in v) return v.stringValue;
+        if ('integerValue' in v) return Number(v.integerValue);
+        if ('doubleValue' in v) return Number(v.doubleValue);
+        if ('booleanValue' in v) return Boolean(v.booleanValue);
+        return null;
+      }
+
+      function computeClientRoute(fromCode, toCode) {
+        const byCode = new Map(allLocations.map((l) => [l.code, l]));
+        const start = byCode.get(fromCode);
+        const dest = byCode.get(toCode);
+        if (!start || !dest) return null;
+        const adj = new Map(allLocations.map((l) => [l.code, []]));
+        allEdges.forEach((e) => {
+          if (adj.has(e.fromCode) && adj.has(e.toCode)) {
+            adj.get(e.fromCode).push({ to: e.toCode, dist: e.distanceMeters });
+            if (e.isBidirectional !== false) {
+              adj.get(e.toCode).push({ to: e.fromCode, dist: e.distanceMeters });
+            }
+          }
+        });
+        const dist = new Map([[start.code, 0]]);
+        const prev = new Map();
+        const visited = new Set();
+        while (true) {
+          let best = null;
+          let bestD = Infinity;
+          for (const [c, d] of dist.entries()) {
+            if (!visited.has(c) && d < bestD) { bestD = d; best = c; }
+          }
+          if (!best || best === dest.code) break;
+          visited.add(best);
+          for (const edge of adj.get(best) || []) {
+            const nd = bestD + edge.dist;
+            if (nd < (dist.get(edge.to) ?? Infinity)) {
+              dist.set(edge.to, nd);
+              prev.set(edge.to, { from: best, dist: edge.dist });
+            }
+          }
+        }
+        if (!prev.has(dest.code)) return null;
+        const stops = [];
+        const segments = [];
+        let cur = dest.code;
+        while (cur) {
+          stops.unshift(byCode.get(cur));
+          const s = prev.get(cur);
+          if (!s) break;
+          const f = byCode.get(s.from);
+          const t = byCode.get(cur);
+          segments.unshift({ fromId: f.id, toId: t.id, distanceMeters: s.dist });
+          cur = s.from;
+        }
+        const totalDistanceMeters = dist.get(dest.code);
+        return {
+          stops,
+          segments,
+          totalDistanceMeters,
+          estimatedWalkMinutes: Math.max(1, Math.ceil(totalDistanceMeters / 70)),
+        };
+      }
+
+      function applyRouteResult(fromLoc, toLoc, route) {
+        if (!route || !Array.isArray(route.stops) || route.stops.length < 2) return;
+        const byId = new Map(allLocations.map((l) => [l.id, l]));
+        const latlngs = route.stops.map((s) => toLatLng(s.mapX, s.mapY));
+
+        L.polyline(latlngs, {
+          color: '#0b2e59',
+          weight: 9,
+          opacity: 0.38,
+          lineCap: 'round',
+          lineJoin: 'round',
+        }).addTo(routeLayer);
+
+        L.polyline(latlngs, {
+          color: '#1d64bd',
+          weight: 5,
+          dashArray: '10 8',
+          opacity: 0.98,
+          lineCap: 'round',
+          lineJoin: 'round',
+        }).addTo(routeLayer);
+
+        (route.segments || []).forEach((seg) => {
+          const from = byId.get(seg.fromId);
+          const to = byId.get(seg.toId);
+          if (!from || !to) return;
+          const mid = toLatLng((from.mapX + to.mapX) / 2, (from.mapY + to.mapY) / 2);
+          L.marker(mid, {
+            interactive: false,
+            icon: L.divIcon({
+              className: '',
+              html: '<span class="dist-pill">' + seg.distanceMeters + ' m</span>',
+              iconSize: [44, 18],
+              iconAnchor: [22, 9],
+            }),
+          }).addTo(routeLayer);
+        });
+
+        map.fitBounds(L.latLngBounds(latlngs), { padding: [70, 70], maxZoom: 1.5 });
+        elRouteTitle.textContent = fromLoc.shortName + ' → ' + toLoc.name;
+        elRouteMeta.textContent =
+          'Distance: ' + route.totalDistanceMeters + ' m • Est. Walk Time: ~' + route.estimatedWalkMinutes + ' min';
+        elRouteCard.classList.add('show');
+      }
+
+      function selectRoute(fromCode, toCode) {
+        const fromLoc = allLocations.find((l) => l.code === fromCode);
+        const toLoc = allLocations.find((l) => l.code === toCode);
+        if (!fromLoc || !toLoc) return;
+
+        selectedStartCode = fromCode;
+        selectedDestCode = toCode;
+        renderMarkers();
+        routeLayer.clearLayers();
+        map.closePopup();
+
+        if (allEdges.length > 0) {
+          applyRouteResult(fromLoc, toLoc, computeClientRoute(fromCode, toCode));
+          return;
+        }
+
+        fetch('/api/navigation/route?from=' + encodeURIComponent(fromCode) + '&to=' + encodeURIComponent(toCode))
+          .then((res) => res.json())
+          .then((route) => applyRouteResult(fromLoc, toLoc, route));
+      }
+
+      function clearRoute() {
+        selectedStartCode = MAIN_GATE_CODE;
+        selectedDestCode = '';
+        elSearch.value = '';
+        elClearSearch.style.display = 'none';
+        elRouteCard.classList.remove('show');
+        routeLayer.clearLayers();
+        renderMarkers();
+        map.fitBounds(BOUNDS, { padding: [20, 20], animate: true });
+      }
+
+      elSearch.addEventListener('focus', () => {
+        renderDropdown(elSearch.value);
+        elDropdown.classList.add('open');
+      });
+      elSearch.addEventListener('input', () => {
+        elClearSearch.style.display = elSearch.value ? 'block' : 'none';
+        renderDropdown(elSearch.value);
+        elDropdown.classList.add('open');
+      });
+      elClearSearch.addEventListener('click', clearRoute);
+      document.getElementById('btn-clear-route').addEventListener('click', clearRoute);
+      document.addEventListener('click', (e) => {
+        if (!e.target.closest('.search-box')) {
+          elDropdown.classList.remove('open');
+        }
+      });
+
+      document.getElementById('btn-zoom-in').addEventListener('click', () => map.zoomIn());
+      document.getElementById('btn-zoom-out').addEventListener('click', () => map.zoomOut());
+      document.getElementById('btn-reset').addEventListener('click', () =>
+        map.fitBounds(BOUNDS, { padding: [20, 20], animate: true })
+      );
+
+      function initMapLocations(locations, edges) {
+        allLocations = locations || [];
+        allEdges = edges || [];
+        mainGate = allLocations.find((l) => l.code === MAIN_GATE_CODE) || null;
+        blocks = allLocations
+          .filter((l) => l.category === 'academic')
+          .sort((a, b) => a.shortName.localeCompare(b.shortName));
+        otherPlaces = allLocations
+          .filter((l) => l.code !== MAIN_GATE_CODE && l.category !== 'academic')
+          .sort((a, b) => a.name.localeCompare(b.name));
+        document.getElementById('hdr-sub').textContent =
+          allLocations.length + ' Campus Places • Main Gate, Block → Block & All Facilities';
+        renderMarkers();
+        renderDropdown('');
+      }
+
+      async function loadFromFirestore() {
+        const base = 'https://firestore.googleapis.com/v1/projects/campus-navigation-b1797/databases/(default)/documents';
+        const [locRes, edgeRes] = await Promise.all([
+          fetch(base + '/campus_locations?pageSize=200').then((r) => r.json()),
+          fetch(base + '/campus_edges?pageSize=500').then((r) => r.json()),
+        ]);
+        const locs = (locRes.documents || []).map((d) => {
+          const f = d.fields || {};
+          return {
+            id: decodeFsVal(f.id) || decodeFsVal(f.code),
+            code: decodeFsVal(f.code),
+            name: decodeFsVal(f.name),
+            shortName: decodeFsVal(f.shortName) || decodeFsVal(f.name),
+            category: decodeFsVal(f.category) || 'facility',
+            building: decodeFsVal(f.building) || '',
+            floor: decodeFsVal(f.floor) || 'Ground Floor',
+            description: decodeFsVal(f.description) || '',
+            mapX: decodeFsVal(f.mapX) || 500,
+            mapY: decodeFsVal(f.mapY) || 320,
+          };
+        }).filter((l) => l.code);
+        const edges = (edgeRes.documents || []).map((d) => {
+          const f = d.fields || {};
+          return {
+            fromCode: decodeFsVal(f.fromCode),
+            toCode: decodeFsVal(f.toCode),
+            distanceMeters: decodeFsVal(f.distanceMeters) || 50,
+            isBidirectional: decodeFsVal(f.isBidirectional) !== false,
+          };
+        }).filter((e) => e.fromCode && e.toCode);
+        initMapLocations(locs, edges);
+      }
+
+      const useFirestore =
+        location.hostname.endsWith('.web.app') || location.hostname.endsWith('.firebaseapp.com');
+
+      if (useFirestore) {
+        loadFromFirestore();
+      } else {
+        fetch('/api/navigation/map')
+          .then((res) => (res.ok ? res.json() : Promise.reject(new Error('api unavailable'))))
+          .then((data) => initMapLocations(data.locations || [], []))
+          .catch(() => loadFromFirestore());
+      }
+    </script>
+  </body>
+</html>
