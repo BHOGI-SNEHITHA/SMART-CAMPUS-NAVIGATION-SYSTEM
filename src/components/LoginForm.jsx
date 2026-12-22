@@ -76,6 +76,14 @@ export default function LoginForm({
                 </div>
               </div>
 
+              <div className="auth-aside-photo-wrap">
+                <img
+                  src="/images/aitam-campus.jpg"
+                  alt="Aditya Institute of Technology and Management campus building"
+                  className="auth-aside-photo"
+                />
+              </div>
+
               <h2 className="auth-aside-title">{asideTitle}</h2>
               <p className="auth-aside-text">{asideDescription}</p>
             </div>

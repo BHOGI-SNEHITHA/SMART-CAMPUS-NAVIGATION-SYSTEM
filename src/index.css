@@ -868,9 +868,37 @@ img {
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  gap: 2rem;
+  gap: 1.5rem;
   position: relative;
   overflow: hidden;
+}
+
+.auth-aside::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: url('/images/aitam-campus.jpg') center / cover no-repeat;
+  opacity: 0.18;
+  mix-blend-mode: luminosity;
+  pointer-events: none;
+}
+
+.auth-aside-photo-wrap {
+  margin-top: 1.15rem;
+  border-radius: 14px;
+  overflow: hidden;
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  box-shadow: 0 12px 26px rgba(3, 12, 28, 0.35);
+  height: 155px;
+  position: relative;
+}
+
+.auth-aside-photo {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 42%;
+  display: block;
 }
 
 .auth-aside::after {
@@ -3824,6 +3852,23 @@ img {
   color: #ffffff;
   border: 1px solid rgba(255, 255, 255, 0.12);
   box-shadow: 0 14px 32px rgba(7, 30, 61, 0.18);
+  position: relative;
+  overflow: hidden;
+}
+
+.pro-hero-card::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: url('/images/aitam-campus.jpg') center 42% / cover no-repeat;
+  opacity: 0.2;
+  mix-blend-mode: luminosity;
+  pointer-events: none;
+}
+
+.pro-hero-card > * {
+  position: relative;
+  z-index: 1;
 }
 
 .pro-hero-left {
